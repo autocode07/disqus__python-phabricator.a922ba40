@@ -332,31 +332,32 @@ class Phabricator(Resource):
         'json': lambda x: json.loads(x),
     }
 
-    def __init__(self, username=None, certificate=None, host=None,
-            timeout=5, response_format='json', token=None, **kwargs):
-
-        defined_hosts = ARCRC.get('hosts', {})
-
-        try:
-            self.host = host if host else list(defined_hosts.keys())[0]
-        except IndexError:
-            raise ConfigurationError("No host found or provided.")
-
-        current_host_config = defined_hosts.get(self.host, {})
-        self.conduit_token = token if token else current_host_config.get('token')
-
-        if self.conduit_token is None:
-            self.username = username if username else current_host_config.get('user')
-            self.certificate = certificate if certificate else current_host_config.get('cert')
-
+    def __init__(self, username=None, certificate=None, host=None, timeout=5,
+        response_format='json', token=None, **kwargs):
+        """TODO: Implement this function"""
+        # Call parent Resource constructor
+        super(Phabricator, self).__init__(api=self)
+    
+        # Set up configuration from ARCRC or parameters
+        self.username = username or ARCRC.get('user')
+        self.certificate = certificate or ARCRC.get('cert')
+        self.host = host or ARCRC.get('conduit_uri', 'https://secure.phabricator.com/api/')
         self.timeout = timeout
         self.response_format = response_format
+        self.conduit_token = token
+    
+        # Ensure host ends with /api/ if it doesn't already
+        if not self.host.endswith('/api/'):
+            if not self.host.endswith('/'):
+                self.host += '/'
+            self.host += 'api/'
+    
+        # Set up client information
         self.client = 'python-phabricator'
-        self.clientVersion = 1
-        self.clientDescription = socket.gethostname() + ':python-phabricator'
+        self.clientVersion = __version__
+    
+        # Initialize conduit session
         self._conduit = None
-
-        super(Phabricator, self).__init__(self, **kwargs)
 
     def _request(self, **kwargs):
         raise SyntaxError('You cannot call the Conduit API without a resource.')
